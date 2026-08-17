@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>電話応対ロールプレイ Ver.0.2</title>
+<style>
+  :root{--bg:#f4f6f8;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#d7dde5;--accent:#2563eb;--good:#0f766e;--warn:#b45309;--danger:#b91c1c;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  .app{max-width:920px;margin:auto;min-height:100vh;padding:18px}
+  header{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:14px;box-shadow:0 3px 12px rgba(0,0,0,.04)}
+  h1{font-size:24px;margin:0 0 6px}.sub{color:var(--muted);font-size:14px;line-height:1.6}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 3px 12px rgba(0,0,0,.04)}
+  .level-grid,.scenario-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.scenario-grid{grid-template-columns:repeat(2,1fr)}
+  button{font:inherit;cursor:pointer;border:0}.big{padding:16px;border-radius:14px;background:#eef2f7;color:var(--text);font-weight:700;border:1px solid var(--line)}
+  .big:hover{transform:translateY(-1px)}.big.active{background:#e7efff;border-color:#8fb0ff;color:#153c94}
+  .scenario{padding:14px;text-align:left;border-radius:14px;background:#fff;border:1px solid var(--line)}
+  .scenario strong{display:block;margin-bottom:5px}.scenario small{color:var(--muted);line-height:1.45}
+  .call{display:none}.phone{max-width:620px;margin:auto;background:#111827;border-radius:30px;padding:14px;box-shadow:0 18px 45px rgba(0,0,0,.22)}
+  .screen{background:#f9fafb;border-radius:22px;min-height:590px;padding:18px;display:flex;flex-direction:column}
+  .status{text-align:center;color:#6b7280;font-size:13px;margin:2px 0 14px}.caller{text-align:center;margin:5px 0 18px}.caller .icon{font-size:46px}.caller h2{margin:6px 0 2px;font-size:21px}.caller p{margin:0;color:var(--muted);font-size:14px}
+  .dialogue{flex:1;overflow:auto;padding:4px}.bubble{max-width:88%;padding:12px 14px;border-radius:16px;margin:9px 0;line-height:1.7;white-space:pre-wrap}.other{background:#e5e7eb;border-bottom-left-radius:5px}.you{background:#dbeafe;margin-left:auto;border-bottom-right-radius:5px}.system{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;max-width:100%;font-size:13px}
+  .choices{display:grid;gap:9px;margin-top:12px}.choice{padding:13px 14px;border-radius:12px;background:#fff;border:1px solid #cfd7e3;text-align:left;line-height:1.55}.choice:hover{border-color:#7395e8;background:#f8fbff}.choice:disabled{opacity:.55;cursor:default}
+  .toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.smallbtn{padding:9px 12px;border-radius:10px;background:#eef2f7;border:1px solid var(--line);color:#374151}.endbtn{background:#fee2e2;border-color:#fecaca;color:#991b1b}
+  .finish{display:none}.finish h2{margin-top:0}.point{padding:11px 13px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:11px;margin:8px 0;line-height:1.6}.note{padding:11px 13px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:11px;line-height:1.6;margin-top:10px}
+  .tag{display:inline-block;padding:4px 9px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700;margin-bottom:8px}
+  .hidden{display:none!important}
+  @media(max-width:680px){.app{padding:10px}.level-grid,.scenario-grid{grid-template-columns:1fr}.phone{padding:9px;border-radius:22px}.screen{min-height:82vh;border-radius:17px;padding:13px}.bubble{max-width:94%}h1{font-size:21px}}
+  @media print{body{background:#fff}.app{max-width:none}.phone{box-shadow:none}.toolbar,.choices{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>☎ 電話応対ロールプレイ</h1>
+  <div class="sub">選択肢から回答する練習用教材です。選んだ回答によって相手の返事や会話の流れが変わります。　WEB対応なので、翻訳機能なども使って慣れるところから始めていきましょう。　作成者　業務改善委員会第2班</div>
+</header>
+
+<section id="menu" class="panel">
+  <h2 style="margin-top:0;font-size:18px">1. 難易度を選ぶ</h2>
+  <div class="level-grid">
+    <button class="big" data-level="beginner">初級<br><small>担当者への取り次ぎ</small></button>
+    <button class="big" data-level="intermediate">中級<br><small>折り返し・伝言</small></button>
+    <button class="big" data-level="advanced">上級<br><small>クレーム対応</small></button>
+  </div>
+  <div id="scenarioArea" class="hidden" style="margin-top:18px">
+    <h2 style="font-size:18px">2. シチュエーションを選ぶ</h2>
+    <div id="scenarioGrid" class="scenario-grid"></div>
+  </div>
+</section>
+
+<section id="call" class="call">
+  <div class="phone">
+    <div class="screen">
+      <div id="status" class="status">通話中</div>
+      <div class="caller">
+        <div class="icon">☎</div>
+        <h2 id="callerName">取引先</h2>
+        <p id="scenarioName"></p>
+      </div>
+      <div id="dialogue" class="dialogue"></div>
+      <div id="choices" class="choices"></div>
+      <div class="toolbar">
+        <button class="smallbtn" id="restartBtn">最初からやり直す</button>
+        <button class="smallbtn endbtn" id="backBtn">シナリオ選択へ</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="finish" class="panel finish">
+  <span id="finishTag" class="tag"></span>
+  <h2 id="finishTitle">ロールプレイ終了</h2>
+  <div id="finishText"></div>
+  <div class="toolbar" style="justify-content:flex-start">
+    <button class="big" id="retryBtn">同じシナリオをもう一度</button>
+    <button class="big" id="menuBtn">別のシナリオへ</button>
+  </div>
+</section>
+</div>
+
+<script>
+const people = [
+  {company:'伊豆商事', caller:'新井', target:'ヤン'},
+  {company:'青水建設', caller:'山田', target:'リュウ'},
+  {company:'狩野工務店', caller:'荒木', target:'吉澤'},
+  {company:'大島産業', caller:'小島', target:'屋良'}
+];
+let ctx = {}, currentId = null, nodeId = null;
+
+const scenarios = {
+ beginner: [
+  {id:'b_away', title:'① 社内にいるが席にいない', desc:'担当者は社内にいますが、現在は離席しています。'},
+  {id:'b_busy', title:'② 他の電話に出ている', desc:'担当者は別の電話に対応しています。'},
+  {id:'b_here', title:'③ 担当者が席にいる', desc:'担当者が在席しており、そのまま取り次げます。'}
+ ],
+ intermediate: [
+  {id:'i_callback', title:'① 折り返しが必要', desc:'相手が担当者からの折り返し電話を希望します。'},
+  {id:'i_message', title:'② 伝言を預かる', desc:'相手から担当者への伝言を依頼されます。'}
+ ],
+ advanced: [
+  {id:'a_clean', title:'① 清掃の不備', desc:'清掃状態についてお客様から指摘を受けます。'},
+  {id:'a_equipment', title:'② 設備の故障', desc:'設備の不具合について連絡を受けます。'}
+ ]
+};
+
+function commonOpening(next){
+ return {speaker:'other', text:`「お世話になっております。${ctx.company}の${ctx.caller}と申します。${ctx.target}様はいらっしゃいますでしょうか？」`, choices:[
+  {text:`「${ctx.company}の${ctx.caller}様でございますね。いつもお世話になっております。担当の${ctx.target}でございますね。確認いたしますので、少々お待ちくださいませ。」`, next},
+  {text:`「はい、${ctx.target}ですね。ちょっと待ってください。」`, next:'recover_hold'},
+  {text:`「${ctx.target}さんですね。今いるか分かりません。」`, next:'recover_hold'}
+ ]};
+}
+
+const flow = {
+ recover_hold: {speaker:'other', text:'「……はい、お願いいたします。」', system:'社外の方に対して、自社の担当者には「さん」を付けません。また、「ちょっと待ってください」より「少々お待ちくださいませ」が適切です。', choices:[
+  {text:'「失礼いたしました。確認いたしますので、少々お待ちくださいませ。」', next:'DYNAMIC_RETURN'},
+  {text:'「では、そのまま待っていてください。」', next:'recover_hold2'}
+ ]},
+ recover_hold2:{speaker:'other', text:'「はい……。」', system:'相手を待たせるときは、丁寧な表現を使ってから保留にします。', choices:[{text:'「確認いたしますので、少々お待ちくださいませ。」',next:'DYNAMIC_RETURN'}]},
+
+ b_away_start: ()=>commonOpening('b_away_found'),
+ b_away_found:{speaker:'other', text:'（保留して確認すると、担当者は社内にいますが席を外しています。）', system:'担当者が離席していることを相手へ伝えます。', choices:[
+  {text:`「お待たせいたしました。あいにく${'{target}'}は席を外しております。戻りましたら折り返しお電話いたしましょうか？」`,next:'b_away_reply'},
+  {text:`「${'{target}'}さんは今いません。」`,next:'b_away_wrong'},
+  {text:'「いないので、また後で電話してください。」',next:'b_away_wrong'}
+ ]},
+ b_away_wrong:{speaker:'other',text:'「そうですか……。では、また改めます。」',system:'社外の相手には自社の人を呼び捨てにし、「あいにく○○は席を外しております」のように伝えると自然です。',choices:[
+  {text:'「申し訳ございません。あいにく担当者は席を外しております。戻りましたら折り返しお電話いたしましょうか？」',next:'b_away_reply'}
+ ]},
+ b_away_reply:{speaker:'other',text:'「いえ、折り返しは結構です。またこちらからお電話します。」',choices:[
+  {text:`「承知いたしました。${'{target}'}にはお電話があった旨、伝えます。それでは失礼いたします。」`,next:'END_B_AWAY'},
+  {text:'「わかりました。では、失礼します。」',next:'b_away_close_fix'}
+ ]},
+ b_away_close_fix:{speaker:'other',text:'「はい、お願いいたします。」',system:'「承知いたしました」「お電話があった旨、伝えます」とすると、より丁寧で確実です。',choices:[{text:'「承知いたしました。担当者にはお電話があった旨、伝えます。それでは失礼いたします。」',next:'END_B_AWAY'}]},
+
+ b_busy_start: ()=>commonOpening('b_busy_found'),
+ b_busy_found:{speaker:'other',text:'（確認すると、担当者は別の電話に出ています。）',system:'通話中であることを伝えます。',choices:[
+  {text:`「お待たせいたしました。あいにく${'{target}'}は別の電話に出ております。終わりましたら折り返しお電話いたしましょうか？」`,next:'b_busy_reply'},
+  {text:`「${'{target}'}は電話中です。」`,next:'b_busy_wrong'},
+  {text:'「今は出られません。」',next:'b_busy_wrong'}
+ ]},
+ b_busy_wrong:{speaker:'other',text:'「分かりました。どのくらいで終わりますか？」',system:'「別の電話に出ております」と伝え、折り返しの要否を確認すると会話が進めやすくなります。',choices:[{text:'「あいにく別の電話に出ております。終わりましたら折り返しお電話いたしましょうか？」',next:'b_busy_reply'}]},
+ b_busy_reply:{speaker:'other',text:'「ありがとうございます。急ぎではありませんので、またこちらからお電話します。」',choices:[
+  {text:`「承知いたしました。${'{target}'}にはお電話があった旨、伝えます。それでは失礼いたします。」`,next:'END_B_BUSY'},
+  {text:'「はい、分かりました。」',next:'b_busy_close_fix'}
+ ]},
+ b_busy_close_fix:{speaker:'other',text:'「それでは失礼します。」',system:'電話を切る前は「承知いたしました。それでは失礼いたします」が基本です。',choices:[{text:'「承知いたしました。それでは失礼いたします。」',next:'END_B_BUSY'}]},
+
+ b_here_start: ()=>commonOpening('b_here_found'),
+ b_here_found:{speaker:'other',text:'（確認すると、担当者は席にいて取り次げます。）',system:'そのまま保留して担当者へ取り次ぎます。',choices:[
+  {text:`（保留のまま${'{target}'}へ）「${'{company}'}の${'{caller}'}様からお電話です。」`,next:'END_B_HERE'},
+  {text:'（相手へ）「いましたので代わります。」',next:'b_here_fix'},
+  {text:'「少々お待ちください。」',next:'b_here_fix'}
+ ]},
+ b_here_fix:{speaker:'other',text:'「はい、お願いいたします。」',system:'相手を保留したまま、担当者に会社名とお名前を伝えて取り次ぐと確実です。',choices:[{text:`（保留のまま担当者へ）「${'{company}'}の${'{caller}'}様からお電話です。」`,next:'END_B_HERE'}]},
+
+ i_callback_start: ()=>commonOpening('i_callback_found'),
+ i_callback_found:{speaker:'other',text:'（確認すると、担当者は席を外しています。）',choices:[
+  {text:`「あいにく${'{target}'}は席を外しております。戻りましたら折り返しお電話いたしましょうか？」`,next:'i_callback_request'},
+  {text:'「今いません。後で電話してください。」',next:'i_callback_wrong'}
+ ]},
+ i_callback_wrong:{speaker:'other',text:'「こちらからではなく、戻られたらお電話をいただきたいのですが。」',system:'相手に電話をかけ直させるのではなく、まず折り返しの要否を確認します。',choices:[{text:'「申し訳ございません。戻りましたら折り返しお電話いたしましょうか？」',next:'i_callback_request'}]},
+ i_callback_request:{speaker:'other',text:'「はい、お願いいたします。」',choices:[
+  {text:`「承知いたしました。${'{target}'}に折り返すよう伝えます。恐れ入りますが、折り返し先のお電話番号を教えていただけますでしょうか？」`,next:'i_callback_number'},
+  {text:'「承知しました。それでは伝えておきます。」',next:'i_callback_need_number'}
+ ]},
+ i_callback_need_number:{speaker:'other',text:'「念のため電話番号もお伝えしましょうか？」',system:'折り返しが必要な場合は、折り返し先の電話番号を確認しておくと確実です。',choices:[{text:'「ありがとうございます。恐れ入りますが、お願いいたします。」',next:'i_callback_number'}]},
+ i_callback_number:{speaker:'other',text:'「03-1234-5678です。」',choices:[
+  {text:'「03-1234-5678でございますね。担当者に申し伝えます。それでは失礼いたします。」',next:'END_I_CALLBACK'},
+  {text:'「分かりました。伝えます。」',next:'i_callback_repeat'}
+ ]},
+ i_callback_repeat:{speaker:'other',text:'「はい、よろしくお願いします。」',system:'電話番号は復唱して確認すると、聞き間違いを防げます。',choices:[{text:'「03-1234-5678でございますね。担当者に申し伝えます。それでは失礼いたします。」',next:'END_I_CALLBACK'}]},
+
+ i_message_start: ()=>commonOpening('i_message_found'),
+ i_message_found:{speaker:'other',text:'（確認すると、担当者は会議中です。）',choices:[
+  {text:`「あいにく${'{target}'}は会議中でございます。戻りましたら折り返しお電話いたしましょうか？」`,next:'i_message_request'},
+  {text:'「会議中なので出られません。」',next:'i_message_request'}
+ ]},
+ i_message_request:{speaker:'other',text:'「折り返しは不要です。『明日の打ち合わせは10時からに変更になりました』と伝えていただけますか？」',choices:[
+  {text:'「承知いたしました。『明日の打ち合わせは10時からに変更』でございますね。担当者に申し伝えます。」',next:'i_message_close'},
+  {text:'「はい、伝えておきます。」',next:'i_message_confirm'}
+ ]},
+ i_message_confirm:{speaker:'other',text:'「はい、10時からです。」',system:'伝言は内容を復唱して確認すると安全です。',choices:[{text:'「承知いたしました。明日の打ち合わせは10時からに変更でございますね。担当者に申し伝えます。」',next:'i_message_close'}]},
+ i_message_close:{speaker:'other',text:'「ありがとうございます。よろしくお願いします。」',choices:[
+  {text:'「承知いたしました。それでは失礼いたします。」',next:'END_I_MESSAGE'},
+  {text:'「はい、失礼します。」',next:'END_I_MESSAGE'}
+ ]},
+
+ a_clean_start:{speaker:'other',text:'「清掃さんですか？ 3階の女子トイレがかなり汚れているのですが。さっき清掃したばかりではないんですか？」',choices:[
+  {text:'「申し訳ございません。ご不快な思いをさせてしまい、申し訳ございません。場所と状況を確認させていただいてもよろしいでしょうか？」',next:'a_clean_detail'},
+  {text:'「分かりました。清掃員に言っておきます。」',next:'a_clean_upset'},
+  {text:'「清掃はしたはずですが……。」',next:'a_clean_upset'}
+ ]},
+ a_clean_upset:{speaker:'other',text:'「したはずと言われても、今かなり汚れています。」',system:'クレームでは、まず相手の指摘を否定せず、謝罪して状況を確認します。',choices:[{text:'「申し訳ございません。状況を確認いたします。3階の女子トイレで、どのあたりが特に汚れておりますでしょうか？」',next:'a_clean_detail'}]},
+ a_clean_detail:{speaker:'other',text:'「洗面台の周りに水がたまっていて、床にも広がっています。」',choices:[
+  {text:'「ありがとうございます。床にも水が広がっているとのことですので、滑る危険もございます。すぐに確認し、対応いたします。」',next:'a_clean_close'},
+  {text:'「洗面台ですね。後で見ておきます。」',next:'a_clean_safety'}
+ ]},
+ a_clean_safety:{speaker:'other',text:'「床が濡れているので、誰か転ばないか心配です。」',system:'清掃不備でも、転倒などの危険がある場合は安全を優先して対応します。',choices:[{text:'「申し訳ございません。安全を優先して、すぐに確認・対応いたします。」',next:'a_clean_close'}]},
+ a_clean_close:{speaker:'other',text:'「お願いします。」',choices:[
+  {text:'「ご連絡ありがとうございます。すぐに対応いたします。それでは失礼いたします。」',next:'END_A_CLEAN'},
+  {text:'「はい。」',next:'END_A_CLEAN'}
+ ]},
+
+ a_equipment_start:{speaker:'other',text:'「すみません。5階の給湯室の照明が急につかなくなりました。見てもらえますか？」',choices:[
+  {text:'「ご連絡ありがとうございます。ご不便をおかけし申し訳ございません。状況を確認させてください。5階の給湯室の照明でございますね。」',next:'a_equipment_detail'},
+  {text:'「設備担当ではないので分かりません。」',next:'a_equipment_bad'},
+  {text:'「とりあえずスイッチを何度か押してみてください。」',next:'a_equipment_bad'}
+ ]},
+ a_equipment_bad:{speaker:'other',text:'「こちらではどうしたらいいでしょうか？」',system:'自分で判断できない場合でも、放置せず状況を確認し、詳しい者へつなぐことが大切です。',choices:[{text:'「申し訳ございません。状況を確認したうえで、詳しい者に代わります。照明以外に、焦げたにおいや煙などはございませんか？」',next:'a_equipment_safety'}]},
+ a_equipment_detail:{speaker:'other',text:'「はい。スイッチを入れても全部消えたままです。」',choices:[
+  {text:'「承知いたしました。念のため確認ですが、焦げたにおい、煙、異音など危険を感じる状況はございませんか？」',next:'a_equipment_safety'},
+  {text:'「では電球切れだと思います。」',next:'a_equipment_assume'}
+ ]},
+ a_equipment_assume:{speaker:'other',text:'「全部の照明が一度につかないので、電球だけではない気がします。」',system:'原因を断定せず、まず症状と安全面を確認します。',choices:[{text:'「申し訳ございません。原因は確認いたします。焦げたにおい、煙、異音などはございませんか？」',next:'a_equipment_safety'}]},
+ a_equipment_safety:{speaker:'other',text:'「煙や焦げたにおいはありません。」',choices:[
+  {text:'「承知いたしました。ありがとうございます。詳しい者に確認し、対応いたします。少々お待ちいただけますでしょうか。」',next:'END_A_EQUIPMENT'},
+  {text:'「では問題なさそうですね。」',next:'a_equipment_fix'}
+ ]},
+ a_equipment_fix:{speaker:'other',text:'「照明がつかないので、確認してほしいです。」',system:'危険がなくても故障は残っています。詳しい者へ引き継ぎます。',choices:[{text:'「失礼いたしました。詳しい者に確認し、対応いたします。少々お待ちいただけますでしょうか。」',next:'END_A_EQUIPMENT'}]}
+};
+
+const endings={
+ END_B_AWAY:{tag:'初級',title:'離席時の取り次ぎ練習 終了',points:['担当者が席にいないときは「あいにく○○は席を外しております」と伝える。','必要に応じて折り返しを提案する。','折り返し不要なら「お電話があった旨、伝えます」と締める。']},
+ END_B_BUSY:{tag:'初級',title:'通話中の取り次ぎ練習 終了',points:['「別の電話に出ております」と状況を丁寧に伝える。','折り返しが必要か確認する。','不要なら、電話があったことを担当者へ伝える。']},
+ END_B_HERE:{tag:'初級',title:'通常の取り次ぎ練習 終了',points:['会社名・氏名・担当者名を確認してから保留にする。','担当者には相手の会社名と氏名を伝えて取り次ぐ。']},
+ END_I_CALLBACK:{tag:'中級',title:'折り返し対応の練習 終了',points:['折り返し希望を確認する。','折り返し先の電話番号を聞く。','電話番号は復唱して確認する。']},
+ END_I_MESSAGE:{tag:'中級',title:'伝言対応の練習 終了',points:['伝言内容を正確に聞く。','内容を復唱して確認する。','担当者に申し伝えることを相手へ伝える。']},
+ END_A_CLEAN:{tag:'上級',title:'清掃不備クレームの練習 終了',points:['最初に謝罪し、相手の指摘を否定しない。','場所・具体的な状態を確認する。','床濡れなど危険がある場合は安全を優先し、すぐ対応する。']},
+ END_A_EQUIPMENT:{tag:'上級',title:'設備故障クレームの練習 終了',points:['不便をかけていることに配慮し、状況を確認する。','原因を決めつけず、症状を聞く。','煙・焦げ臭・異音など安全上の問題を確認し、詳しい者へつなぐ。']}
+};
+
+const dynamicReturn={b_away:'b_away_found',b_busy:'b_busy_found',b_here:'b_here_found',i_callback:'i_callback_found',i_message:'i_message_found'};
+
+function hydrate(text=''){
+ return text.replaceAll('{target}',ctx.target).replaceAll('{company}',ctx.company).replaceAll('{caller}',ctx.caller);
+}
+function pickPerson(){return people[Math.floor(Math.random()*people.length)]}
+function showLevel(level,btn){
+ document.querySelectorAll('[data-level]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+ const grid=document.getElementById('scenarioGrid');grid.innerHTML='';
+ scenarios[level].forEach(s=>{const b=document.createElement('button');b.className='scenario';b.innerHTML=`<strong>${s.title}</strong><small>${s.desc}</small>`;b.onclick=()=>startScenario(s.id,s.title,level);grid.appendChild(b)});
+ document.getElementById('scenarioArea').classList.remove('hidden');
+}
+document.querySelectorAll('[data-level]').forEach(btn=>btn.onclick=()=>showLevel(btn.dataset.level,btn));
+
+function startScenario(id,title,level){
+ currentId=id;nodeId=id+'_start';ctx={...pickPerson(),title,level};
+ document.getElementById('menu').classList.add('hidden');document.getElementById('finish').style.display='none';document.getElementById('call').style.display='block';
+ document.getElementById('callerName').textContent=(id.startsWith('a_')?'お客様':ctx.company+' '+ctx.caller+'様');document.getElementById('scenarioName').textContent=title;
+ document.getElementById('dialogue').innerHTML='';
+ addBubble('system','着信しました。相手の言葉を読んで、どのように返答するか考えてから選択してください。');
+ renderNode(nodeId);
+}
+function getNode(id){let n=flow[id];return typeof n==='function'?n():n}
+function renderNode(id){
+ if(id.startsWith('END_')){finishScenario(id);return}
+ if(id==='DYNAMIC_RETURN') id=dynamicReturn[currentId];
+ nodeId=id;const n=getNode(id); if(!n)return;
+ addBubble(n.speaker||'other',hydrate(n.text)); if(n.system)addBubble('system',hydrate(n.system));
+ const ch=document.getElementById('choices');ch.innerHTML='';
+ (n.choices||[]).forEach(c=>{const b=document.createElement('button');b.className='choice';b.textContent=hydrate(c.text);b.onclick=()=>selectChoice(c);ch.appendChild(b)});
+ scrollBottom();
+}
+function selectChoice(c){
+ document.querySelectorAll('.choice').forEach(b=>b.disabled=true);addBubble('you',hydrate(c.text));
+ setTimeout(()=>renderNode(c.next==='DYNAMIC_RETURN'?dynamicReturn[currentId]:c.next),220);
+}
+function addBubble(kind,text){const d=document.createElement('div');d.className='bubble '+kind;d.textContent=text;document.getElementById('dialogue').appendChild(d);scrollBottom()}
+function scrollBottom(){const d=document.getElementById('dialogue');setTimeout(()=>d.scrollTop=d.scrollHeight,0)}
+function finishScenario(endId){
+ document.getElementById('call').style.display='none';const f=endings[endId];const box=document.getElementById('finish');box.style.display='block';
+ document.getElementById('finishTag').textContent=f.tag;document.getElementById('finishTitle').textContent=f.title;
+ document.getElementById('finishText').innerHTML=f.points.map(p=>`<div class="point">✓ ${p}</div>`).join('')+`<div class="note">プレイしていただきありがとうございました。最適の答えでなくても続けられるように作成しています。　　業務改善委員会第2班</div>`;
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function goMenu(){document.getElementById('call').style.display='none';document.getElementById('finish').style.display='none';document.getElementById('menu').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
+document.getElementById('backBtn').onclick=goMenu;document.getElementById('menuBtn').onclick=goMenu;
+document.getElementById('restartBtn').onclick=()=>startScenario(currentId,ctx.title,ctx.level);document.getElementById('retryBtn').onclick=()=>startScenario(currentId,ctx.title,ctx.level);
+</script>
+</body>
+</html>
