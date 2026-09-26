@@ -34,7 +34,10 @@
 <div class="app">
 <header>
   <h1>☎ 電話応対ロールプレイ</h1>
-  <div class="sub">選択肢から回答する練習用教材です。選んだ回答によって相手の返事や会話の流れが変わります。　WEB対応なので、翻訳機能なども使って慣れるところから始めていきましょう。　作成者　業務改善委員会第2班</div>
+  <div class="sub">選択肢から回答する練習用教材です。<br><span style="color: red; font-weight: bold;">
+WEB対応なので、翻訳機能なども使って慣れるところから始めていきましょう。</span><br>回答ごとにアドバイスを教えてくれます。<span style="color: red; font-weight: bold;">
+最後まで諦めずに取り組んでみましょう！
+</span><br>　　　　　　　　                                          　　　　　　　作成者　業務改善委員会第2班</div>
 </header>
 
 <section id="menu" class="panel">
@@ -273,7 +276,7 @@ function scrollBottom(){const d=document.getElementById('dialogue');setTimeout((
 function finishScenario(endId){
  document.getElementById('call').style.display='none';const f=endings[endId];const box=document.getElementById('finish');box.style.display='block';
  document.getElementById('finishTag').textContent=f.tag;document.getElementById('finishTitle').textContent=f.title;
- document.getElementById('finishText').innerHTML=f.points.map(p=>`<div class="point">✓ ${p}</div>`).join('')+`<div class="note">プレイしていただきありがとうございました。最適の答えでなくても続けられるように作成しています。　　業務改善委員会第2班</div>`;
+ document.getElementById('finishText').innerHTML=f.points.map(p=>`<div class="point">✓ ${p}</div>`).join('')+`<div class="note">プレイしていただきありがとうございました。<br>最適の答えでなくても続けられるように作成しています。回答毎のアドバイスと最後のアドバイスも参考にしてください。<br>　　　　　　　　　　　　　　業務改善委員会第2班</div>`;
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function goMenu(){document.getElementById('call').style.display='none';document.getElementById('finish').style.display='none';document.getElementById('menu').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}
